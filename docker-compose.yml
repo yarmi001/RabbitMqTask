@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # 1. Сам брокер сообщений
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_server
+    ports:
+      - "15672:15672" # Админка (веб-интерфейс)
+      - "5672:5672"   # Порт для приложений
+    healthcheck:      # Проверка здоровья
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Наш получатель
+  consumer:
+    build:
+      context: ./Consumer
+      dockerfile: Dockerfile
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    restart: always
+
+  # 3. Наш отправитель
+  producer:
+    build:
+      context: ./Producer
+      dockerfile: Dockerfile
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    restart: always
